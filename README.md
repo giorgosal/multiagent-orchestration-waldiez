@@ -44,6 +44,8 @@ User ──► Group Manager
 - Format Agent: `terminate the flow` — ensures deterministic completion
 - No external tools — all reasoning is prompt-driven
 
+> See [Design Decisions](#design-decisions) below for the rationale behind these choices.
+
 ---
 
 ## Models (NVIDIA NIM)
@@ -165,6 +167,24 @@ jupyter notebook notebooks/01_benchmark.ipynb
 ```bash
 jupyter notebook notebooks/02_error_analysis.ipynb
 ```
+
+---
+
+## Design Decisions
+
+Several architectural choices were made deliberately to explore specific aspects of multi-agent reasoning under intentional constraints.
+
+**Group chat with explicit handoffs — not a simple pipeline.**
+A linear pipeline would pass the full puzzle to each agent sequentially with no shared context. Group chat allows all agents to observe each other's reasoning, which matters here: the Chief Detective needs to reconcile the findings of both detectives before the Validator can check consistency. Explicit handoffs (rather than auto or round-robin selection) enforce a fixed investigation order while still benefiting from shared conversational memory.
+
+**Prompt-only reasoning — no external tools.**
+The flow deliberately avoids tool augmentation (search, calculators, structured databases). The goal was to isolate and measure how far pure chain-of-thought reasoning across a specialist team can take LLM-only inference on a constrained logic task. Tool-augmented agents would solve a different problem.
+
+**Model split between reasoning and formatting.**
+Heavy reasoning tasks (suspect analysis, spatio-temporal deduction, constraint validation) are assigned to `meta/llama-3.3-70b-instruct`, a large model with strong multi-step reasoning capabilities. The Format Agent — whose only job is to emit a clean JSON object — uses the lighter `qwen/qwen2.5-7b-instruct`. Separating concerns this way keeps inference costs lower without sacrificing quality on the steps that matter most.
+
+**Five agents over three.**
+Three agents would force each one to handle multiple reasoning dimensions simultaneously. Splitting suspects/motives and weapons/spatiotemporal reasoning into dedicated detectives, then adding a coordinator and a validator, creates a separation of concerns that reduces error propagation: a mistake in temporal reasoning doesn't contaminate suspect analysis.
 
 ---
 
