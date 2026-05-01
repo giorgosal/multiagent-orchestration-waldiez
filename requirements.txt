@@ -1,0 +1,7 @@
+# Python 3.10+
+
+waldiez[studio,jupyter]==0.7.1
+pandas>=2.0.0
+numpy>=1.24.0
+matplotlib>=3.7.0
+jupyter>=1.0.0
